@@ -27,7 +27,7 @@ Every ~15 minutes it fetches the **current Nordics spot price** from `porssisahk
 - **4× NeoPixel** (WS2812B/compatible) strip or ring.
 - **Power:** 5 V for the LEDs (ESP32 can stay on USB).  
   _Important:_ **common GND** between LED 5 V supply and ESP32.
-- **Data line:** from ESP32 **GPIO 5** (default) → NeoPixel **DIN**.
+- **Data line:** from ESP32 **GPIO 16** (default) → NeoPixel **DIN**.
 - Recommended: **330 Ω** series resistor on data; **≥470 µF** capacitor across 5 V and GND near the strip.
 
 **Pin summary**
