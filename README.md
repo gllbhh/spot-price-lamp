@@ -1,93 +1,115 @@
-# spot-price-lamp
+# ESP32 Electricity-Price-to-LED
 
+![](./src/img/lamp.png)
 
+Turn your ESP32 into a tiny electricity-price indicator.  
+Every ~15 minutes it fetches the **current Nordics spot price** from `porssisahko.net`, prints it to Serial, and lights **4 NeoPixels**. The LEDs are **always on**; their **color** transitions **green → red** based on configurable thresholds.
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## What it does
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Syncs time via NTP and sets timezone to **Europe/Helsinki** (DST-aware).
+- Calls `https://api.porssisahko.net/v2/price.json?date=<UTC ISO time>` to get the **price at “now”**.
+- Prints: `[YYYY-MM-DD HH:MM Helsinki] Current price: <x.xx> c/kWh`.
+- Sets the color of all 4 NeoPixels:
+  - ≤ `PRICE_GREEN_C` → **pure green**
+  - ≥ `PRICE_RED_C` → **pure red**
+  - In between → smooth gradient.
+- **Error handling:** if Wi-Fi/HTTP/JSON fails, all LEDs turn **blue**.
+- Schedules the next fetch exactly at the **next quarter-hour boundary**.
 
-## Add your files
+---
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Hardware
 
+- **ESP32 Dev Module** (any common board using the Arduino core).
+- **4× NeoPixel** (WS2812B/compatible) strip or ring.
+- **Power:** 5 V for the LEDs (ESP32 can stay on USB).  
+  _Important:_ **common GND** between LED 5 V supply and ESP32.
+- **Data line:** from ESP32 **GPIO 5** (default) → NeoPixel **DIN**.
+- Recommended: **330 Ω** series resistor on data; **≥470 µF** capacitor across 5 V and GND near the strip.
+
+**Pin summary**
+
+- Data: GPIO **16** (configurable)
+- GND: ESP32 GND ↔ LED GND ↔ PSU GND
+- +5 V: PSU 5 V ↔ LED +5 V
+
+---
+
+## Software prerequisites
+
+- **Arduino IDE** (2.x recommended).
+- **ESP32 Arduino core** by Espressif:
+  1. IDE → _File_ → _Preferences_ → “Additional Boards Manager URLs” add  
+     `https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json`
+  2. _Tools_ → _Board_ → _Boards Manager…_ → search **esp32** → Install.
+- **Libraries** (IDE → _Tools_ → _Manage Libraries…_):
+  - **Adafruit NeoPixel**
+  - **ArduinoJson** (v6+)
+
+---
+
+## Configure the sketch
+
+Open your `.ino` sketch and edit these constants:
+
+```cpp
+// Wi-Fi
+const char* ssid     = "YOUR_WIFI";
+const char* password = "YOUR_PASS";
+
+// NeoPixels
+#define NEOPIXEL_PIN     16      // change if your data pin differs
+#define N_PIXELS         4
+#define NEOPIXEL_BRIGHT  40     // 0..255
+
+// Thresholds (c/kWh)
+const float PRICE_GREEN_C = 0.0f;   // at/below => pure green
+const float PRICE_RED_C   = 16.0f;  // at/above => pure red
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/fab-lab-oulu/spot-price-lamp.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+## Assembly
 
-- [ ] [Set up project integrations](https://gitlab.com/fab-lab-oulu/spot-price-lamp/-/settings/integrations)
+1. **3D-print the housing**  
+   Print the provided [parts](./stl/housing.zip), or your own design sized for an ESP32 dev module and a 4-LED strip.  
+   ![3D-printed parts](./src/img/3D-printed-parts.jpg)
 
-## Collaborate with your team
+2. **Laser-cut the acrylic plate**  
+   Open [`acrylic_plate.svg`](./svg/acrylic_plate.svg), adjust the engraving if needed, and cut from **3 mm clear acrylic**.  
+   ![Laser-cut acrylic plate](./src/img/acrylic.jpg)
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+3. **Prepare the NeoPixels (4 LEDs)**  
+   Cut a 4-LED segment. Solder **female jumper wires** to **5V**, **DIN**, and **GND** pads on the **input** side (follow the arrow).  
+   ![Four NeoPixels with jumpers](./src/img/neopixels.jpg)
 
-## Test and Deploy
+4. **Install the LED strip**  
+   Slide the 4-LED segment into the slot at the top of the housing. Ensure the **DIN end** is closest to where the ESP32 will sit.  
+   ![LED strip slot in the top housing](./src/img/led-strip-slot.png)
 
-Use the built-in continuous integration in GitLab.
+5. **Mount the ESP32**  
+   Connect a USB cable to the ESP32 for power/flashing, place the board in the bottom housing, and secure it with the printed clip.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+6. **Wire the LEDs to the ESP32**
 
-***
+   - **GND** → ESP32 **GND**
+   - **DIN** → ESP32 **GPIO 16**
+   - **+5 V** → ESP32 **5 V** (or external 5 V supply; keep grounds common)
+     > If your file is named differently, ensure the README link matches (e.g., fix `wiering.jpg` → `wiring.jpg`).  
+     > ![Wiring](./src/img/wiering.jpg)
 
-# Editing this README
+7. **Close the base & insert the acrylic**  
+   Close the lamp base, then slide the engraved acrylic plate into the slot.  
+   ![Final assembly](./src/img/assembly.jpg)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+---
 
-## Suggestions for a good README
+### Quick test before closing up
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+1. Plug in the ESP32 via USB.
+2. Flash the firmware.
+3. You should see all 4 LEDs **lit** (green↔red based on current price). If they’re **blue**, the device is offline/error.
+4. If colors are odd or flicker: check **GND**, add the **330 Ω** series resistor on **DIN**, and ensure the **DIN** end of the strip faces the ESP32.
 
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+---
