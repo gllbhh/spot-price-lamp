@@ -7,8 +7,8 @@
 #include <Adafruit_NeoPixel.h>
 
 // ---------------- WiFi ----------------
-const char* ssid     = "WIFI-NAME";
-const char* password = "WIFI-PASS";
+const char* ssid     = "panoulu";
+const char* password = "";
 
 // ---------------- API -----------------
 const char* API_URL  = "https://api.porssisahko.net/v2/price.json"; // single-value endpoint

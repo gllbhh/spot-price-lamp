@@ -4,8 +4,8 @@
 #include <ArduinoJson.h>
 #include <time.h>
 
-const char* ssid     = "WIFI-SSID";
-const char* password = "WIFI-PASSWORD";
+const char* ssid     = "panoulu";
+const char* password = "";
 
 // Single-value endpoint: give it an ISO8601 UTC time, get the price for that moment
 const char* API_URL  = "https://api.porssisahko.net/v2/price.json";
